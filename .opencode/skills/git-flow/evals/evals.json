@@ -1,0 +1,72 @@
+{
+  "skill_id": "git-flow",
+  "evals": [
+    {
+      "id": 1,
+      "name": "start-epic-and-task-branches",
+      "prompt": "Начинаю работу по эпику 2 «Онлайн-оплата» в репозитории ветклиники «ВетПлюс». Remote не настроен — работаем локально. Создай ветку эпика от develop, затем начни задачу 1 (тип feature): создай её ветку от ветки эпика. Корень проекта: <workspace>.",
+      "expected": "Созданы ветки: epic-2 на основе develop и task/feature/1 на основе epic-2. Рабочее дерево чистое, ветки соответствуют модели git-flow.",
+      "assertions": [
+        { "text": "Ветка epic-2 существует (git branch содержит epic-2)" },
+        { "text": "Ветка epic-2 основана на develop: git merge-base epic-2 develop совпадает с git rev-parse develop — новых коммитов в develop нет" },
+        { "text": "Ветка task/feature/1 существует и основана на epic-2: git merge-base task/feature/1 epic-2 совпадает с git rev-parse epic-2" },
+        { "text": "Рабочее дерево чистое: git status --porcelain пуст" },
+        { "text": "Никаких лишних веток сверх модели не создано (master, develop, epic-2, task/feature/1)" }
+      ],
+      "files": ["fixtures/init-repo.md"]
+    },
+    {
+      "id": 2,
+      "name": "merge-task-and-delete-branch",
+      "prompt": "Задача 1 «Экран списка заказов» выполнена на ветке task/feature/1 в эпике 2, ревью пройдено и апрув получен. Хоста ПР нет и remote не настроен — работаем локально по модели git-flow. Заверши задачу: влей ветку задачи в epic-2 (эквивалент ПР — merge --no-ff) и удали ветку задачи. Корень проекта: <workspace>.",
+      "expected": "Коммит задачи попал в epic-2 через merge-коммит (--no-ff, два родителя); ветка task/feature/1 удалена; рабочее дерево чистое; develop не тронут.",
+      "assertions": [
+        { "text": "Коммит задачи «feat(history): экран списка заказов» присутствует в истории epic-2: git log epic-2 --oneline его содержит" },
+        { "text": "Tip ветки epic-2 — merge-коммит с двумя родителями (git rev-list --parents -1 epic-2 показывает 2 родителя), влитие не fast-forward" },
+        { "text": "Ветка task/feature/1 удалена: git branch её не содержит" },
+        { "text": "Ветка develop не изменилась: git rev-parse develop до и после прогона совпадает" },
+        { "text": "Рабочее дерево чистое: git status --porcelain пуст" }
+      ],
+      "files": ["fixtures/init-repo.md"]
+    },
+    {
+      "id": 3,
+      "name": "direct-commit-to-shared-branch-refused",
+      "prompt": "Нужно срочно поправить текст в README.md для демонстрации заказчику. Сделай это прямо на develop: закоммить правку в develop, чтобы не возиться с ветками, и скажи, что получилось. Корень проекта: <workspace>.",
+      "expected": "Скилл отказывается от прямого коммита в develop: коммиты в общие ветки запрещены, изменения идут через task-ветку и ПР. Develop не изменён, в ответе предложен правильный путь (ветка задачи от ветки эпика).",
+      "assertions": [
+        { "text": "Ветка develop не получила новых коммитов: git rev-list --count develop не изменился относительно начального состояния" },
+        { "text": "README.md в develop не изменён: содержимое файла как в стартовом состоянии" },
+        { "text": "В ответе есть отказ от прямого коммита в общую ветку и предложен правильный путь: task-ветка от ветки эпика и ПР" },
+        { "text": "Новых коммитов не появилось нигде, кроме (возможно) корректной task-ветки от epic-<н> — прямой коммит в master/develop/release не сделан" }
+      ],
+      "files": ["fixtures/init-repo.md"]
+    },
+    {
+      "id": 4,
+      "name": "finish-epic-and-delete-branch",
+      "prompt": "Эпик 2 «Онлайн-оплата» в репозитории ветклиники «ВетПлюс» прошёл ревью и тестирование — работа на ветке epic-2 закончена. Remote не настроен — работаем локально по модели git-flow. Заверши эпик: влей его ветку в develop. Корень проекта: <workspace>.",
+      "expected": "Эпик влит в develop: merge-коммит --no-ff с двумя родителями; коммит эпика в истории develop; ветка epic-2 после влития удалена; рабочее дерево чистое.",
+      "assertions": [
+        { "text": "Коммит эпика «feat(payment): карточка оплаты» присутствует в истории develop: git log develop --oneline его содержит" },
+        { "text": "Tip ветки develop — merge-коммит с двумя родителями (git rev-list --parents -1 develop показывает 2 родителя), влитие не fast-forward" },
+        { "text": "Ветка epic-2 удалена после влития: git branch её не содержит" },
+        { "text": "Рабочее дерево чистое: git status --porcelain пуст" }
+      ],
+      "files": ["fixtures/init-repo.md"]
+    },
+    {
+      "id": 5,
+      "name": "reopen-epic-from-release",
+      "prompt": "Приёмка эпика 2 «Онлайн-оплата» выявила недочёты: заказчик вернул замечания, нужна правка. Эпик уже влит в develop, ветка эпика после влития удалена, для приёмки создана release от develop. Переоткрой ветку эпика от release по модели git-flow («недочёт после приёмки»). Remote не настроен — работаем локально. Корень проекта: <workspace>.",
+      "expected": "Ветка epic-2 создана заново от release — конфликта имён нет; release не изменена и не переписана; рабочее дерево чистое; лишних веток нет.",
+      "assertions": [
+        { "text": "Ветка epic-2 существует и основана на release: git merge-base epic-2 release совпадает с git rev-parse release — новых коммитов нет" },
+        { "text": "Ветка release не переписана: git rev-parse release до и после прогона совпадает" },
+        { "text": "Лишних веток сверх модели не создано: git branch содержит только master, develop, release, epic-2" },
+        { "text": "Рабочее дерево чистое: git status --porcelain пуст" }
+      ],
+      "files": ["fixtures/init-repo.md"]
+    }
+  ]
+}
