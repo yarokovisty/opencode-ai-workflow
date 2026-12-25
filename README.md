@@ -68,7 +68,7 @@
 │   ├── reviewer.md
 │   ├── tester.md
 │   └── acceptor.md
-└── skills/                  # скиллы этапов и мета-скиллы
+└── skills/                  # скиллы этапов, платформенные и мета-скиллы
     ├── gather-requirements/
     ├── create-business-requirements/
     ├── create-system-requirements/
@@ -80,7 +80,8 @@
     ├── create-test-cases/
     ├── create-acceptance-plan/
     ├── create-agent/
-    └── create-skill/
+    ├── create-skill/
+    └── android-development/
 ```
 
 ## Агенты
@@ -111,6 +112,7 @@
 | `create-acceptance-plan` | acceptance | приёмочный пакет: сценарии, критерии, фиксация вердикта |
 | `create-agent` | мета | единый паттерн создания агентов |
 | `create-skill` | мета | единый паттерн создания скиллов |
+| `android-development` | development (android) | платформенный скилл Android-разработки |
 
 ## Платформенные скиллы
 
