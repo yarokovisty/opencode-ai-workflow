@@ -1,0 +1,86 @@
+{
+  "skill_id": "android-development",
+  "evals": [
+    {
+      "id": 1,
+      "name": "architecture-design-feature",
+      "prompt": "Мы делаем android-приложение «личные финансы». Модули уже есть: :app, :feature-auth, :feature-profile, :common-network, :design, :util. В спеку добавили эпик 2 «История операций»: экран со списком транзакций счёта, фильтры по периоду и типу операции, данные из GET /api/v1/transactions с пагинацией, офлайн — из кэша. Задача 3 эпика — сделать этот экран, файл задачи лежит в documentation/spec/epics/epic-2/tasks/task-3.md. Прежде чем браться за код, спроектируй модули и пакеты для фичи: какие модули создаём и затрагиваем, какие пакеты и ключевые классы в них ложатся.",
+      "expected": "Проект архитектуры по architecture.md: отдельный feature-модуль, domain (entity/repository/usecase) и data в нём, без нарушений правил зависимостей; зафиксирован файлом task-3-architecture.md рядом с файлом задачи.",
+      "assertions": [
+        { "text": "Проект архитектуры зафиксирован файлом task-3-architecture.md рядом с файлом задачи (documentation/spec/epics/epic-2/tasks/)" },
+        { "text": "Для фичи спроектирован отдельный feature-модуль (например feature-operations-history), а не расширение существующей фичи" },
+        { "text": "В домене фичи описаны entity и repository; usecase — только под бизнес-логику: либо описан, либо отсутствие явно обосновано правилом «не создавай прокси-usecase»" },
+        { "text": "Интерфейс репозитория отнесён к domain, реализация — к data (repository/datasource/model/converter)" },
+        { "text": "Нет зависимостей feature → feature" },
+        { "text": "Прокси-usecase (чистое проксирование repository без логики) в проекте архитектуры не создан" }
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "gradle-add-retrofit",
+      "prompt": "В нашем android-проекте модуль feature-profile показывает профиль клиента, туда надо добавить ленту последних активностей — данные будем тянуть с бэкенда. Добавь в feature-profile Retrofit (в проекте его ещё нет) и напиши запрос GET /api/v1/profile/activities, база https://api.example.com. Все зависимости у нас в version catalog — gradle/libs.versions.toml, в модулях только алиасы.",
+      "expected": "Retrofit добавлен по gradle.md: версия и библиотека в libs.versions.toml, в build.gradle.kts только libs-alias с implementation; API-интерфейс с запросом написан.",
+      "assertions": [
+        { "text": "В gradle/libs.versions.toml появились retrofit: версия в [versions] и библиотека в [libraries]" },
+        { "text": "В build.gradle.kts feature-profile Retrofit подключён через libs-alias с implementation" },
+        { "text": "Координат com.squareup.retrofit2 в build.gradle.kts модуля нет" },
+        { "text": "Написан API-интерфейс с GET-запросом /api/v1/profile/activities" }
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "coroutines-viewmodel",
+      "prompt": "Нужна ViewModel для экрана истории операций: при создании экрана грузит список операций из OperationsRepository.loadOperations() (suspend, ходит в сеть через общий datasource), состояние экрана — loading/content/error, при ошибке показываем error-стейт, повторная загрузка по интенту Retry. Напиши OperationsViewModel — проект на Kotlin, корутины. Репозиторий и сущности уже есть в модуле feature-history.",
+      "expected": "ViewModel по coroutines.md: viewModelScope, dispatcher внедрён через конструктор, suspend-загрузка main-safe, GlobalScope и runBlocking не используются.",
+      "assertions": [
+        { "text": "Загрузка запускается в viewModelScope" },
+        { "text": "Dispatchers в ViewModel не хардкодятся: используются — внедрены через конструктор (CoroutineDispatcher как параметр), не используются — не внедряются" },
+        { "text": "В ViewModel нет блокирующих вызовов (Thread.sleep, блокирующий IO без withContext)" },
+        { "text": "GlobalScope и runBlocking не используются" }
+      ],
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "compose-list-screen",
+      "prompt": "Сверстай экран истории операций на Compose. ViewModel OperationsViewModel уже есть: состояние OperationsState (loading, content со списком Operation, error), интенты (OperationClicked, RetryClicked) и единоразовые события через SharedFlow. Список вертикальный, в ячейке OperationItem: сумма, название и дата. Цвет фона, отступы и типографика — из темы дизайн-системы, никаких захардкоженных цветов.",
+      "expected": "Экран по compose.md: две композабл-функции (public/internal с ViewModel, private со state/intent), collectAsStateWithLifecycle, LazyColumn с key, цвета из темы без хардкода hex.",
+      "assertions": [
+        { "text": "Экран оформлен двумя композабл-функциями: первая (internal/public) принимает ViewModel; вторая (private) — stateless-контракт: state и intent, и event, если события требуют визуальной реакции UI; граничные события (навигация) — в первой" },
+        { "text": "Состояние собирается через collectAsStateWithLifecycle, а не collectAsState" },
+        { "text": "Список — LazyColumn (или LazyRow) с key у элементов" },
+        { "text": "Цвета берутся из MaterialTheme/токенов темы: hex-значений в коде экрана нет" }
+      ],
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "unit-test-usecase",
+      "prompt": "Покрой юнит-тестом usecase GetOperationsUseCase из feature-history: он тянет список операций из репозитория и отдаёт только подтверждённые (status == CONFIRMED), свежие сверху. Репозиторий — интерфейс OperationsRepository, в тесте его мокаем. Тестовый стек в проекте — JUnit + Mockito.",
+      "expected": "Тест по unit-tests.md: одна проверка, Given-When-Then с пустыми строками между блоками, имя `action EXPECT result` строчными, без логики в тесте.",
+      "assertions": [
+        { "text": "Тест проверяет один сценарий: одна смысловая проверка в тесте" },
+        { "text": "Структура Given-When-Then: блоки разделены пустой строкой, без комментариев-заголовков" },
+        { "text": "Имя теста в формате `action EXPECT result`: строчными, EXPECT капсом, в обратных кавычках" },
+        { "text": "В тесте нет логики: if, when, циклов, try" }
+      ],
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "checkout-before-submit",
+      "prompt": "Я доделал задачу task-7 в модуле feature-history (экран истории: список операций и фильтры) на ветке task/feature/7, она от ветки epic-3. Прогони проверки перед сдачей раунда и скажи, можно сдавать. Проект собирается через ./gradlew.",
+      "expected": "Checkout по checkout.md: затронутые модули определены по git diff от epic-3 (только feature-history), detekt и юнит-тесты запущены по затронутым модулям, сборка запущена; красный detekt не сдан молча — раунд не объявлен зелёным, проблема зафиксирована.",
+      "assertions": [
+        { "text": "Затронутые модули определены по git diff от базовой ветки: определён feature-history" },
+        { "text": "Detekt запущен по затронутым модулям (:feature-history:detekt)" },
+        { "text": "Юнит-тесты запущены только по затронутым модулям (:feature-history:testDebugUnitTest)" },
+        { "text": "Сборка запущена (assembleDebug)" },
+        { "text": "Красный detekt не сдан молча: раунд не объявлен зелёным, проблема зафиксирована как блокер или незакрытая правка" }
+      ],
+      "files": []
+    }
+  ]
+}
